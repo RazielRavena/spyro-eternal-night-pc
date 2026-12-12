@@ -1,0 +1,50 @@
+Torna o FIFO da GIF (GIF_STAT.FQC) cheio só quando o canal 2 mandou dados com o PATH3 mascarado.
+Sem isso o Eternal Night trava na tela de carregamento esperando FQC == 0 (laço em 0x1241F8).
+
+diff --git a/runtime/src/gs/gif.cpp b/runtime/src/gs/gif.cpp
+index a3869c8..e1218cc 100644
+--- a/runtime/src/gs/gif.cpp
++++ b/runtime/src/gs/gif.cpp
+@@ -32,6 +32,9 @@ struct Path {
+ 
+ Path g_paths[4];
+ std::uint32_t g_stat = 0;
++// Not a GIF_STAT bit (31 is unused there; read() strips it): channel 2 sent data while PATH3 was masked, so a real GIF
++// would hold it in its FIFO. Kept in g_stat so a state save carries it.
++constexpr std::uint32_t kPath3Waiting = 1u << 31;
+ std::uint64_t g_tags[4][4];
+ 
+ template <typename Sink>
+@@ -442,6 +445,7 @@ void end_runaway_kick(std::uint32_t address) {
+ }
+ 
+ void transfer(int path, const std::uint8_t *data, std::uint32_t qwc) {
++    if (path == 3 && qwc && (g_stat & 2u) && gs::queue::role() != gs::queue::Role::Vu) g_stat |= kPath3Waiting;
+     if (path & kEndPacket) [[unlikely]] {  // the message above, should it come through the vector thread's queue
+         end_runaway_kick(qwc);
+         return;
+@@ -595,8 +599,13 @@ void stats() {
+ std::uint32_t read(std::uint32_t a) {
+     // While PATH3 is masked a real GIF holds the stalled channel 2 transfer in its FIFO, and
+     // games wait for FQC to read non-zero before they touch the GS; channel 2 finishes at
+-    // once here, so report the FIFO full for as long as the mask is up.
+-    if ((a & 0xF0u) == 0x20u) return g_stat | ((g_stat & 2u) ? 16u << 24 : 0u);
++    // once here, so report the FIFO full while the mask is up and channel 2 has sent data
++    // behind it. With nothing sent the FIFO is empty, as on the console: Spyro: The Eternal
++    // Night masks PATH3 and then waits for FQC to be 0 before its loading screen goes on.
++    if ((a & 0xF0u) == 0x20u) {
++        const bool waiting = (g_stat & 2u) && (g_stat & kPath3Waiting);
++        return (g_stat & ~kPath3Waiting) | (waiting ? 16u << 24 : 0u);
++    }
+     return 0;
+ }
+ 
+@@ -617,7 +626,7 @@ void vif1_idle() {
+ }
+ 
+ void set_path3_masked(bool masked) {
+-    if (gs::queue::role() != gs::queue::Role::Vu) g_stat = (g_stat & ~2u) | (masked ? 2u : 0u);
++    if (gs::queue::role() != gs::queue::Role::Vu) g_stat = (g_stat & ~(masked ? 2u : 2u | kPath3Waiting)) | (masked ? 2u : 0u);
+     static const bool trace = std::getenv("PS2_TRACE_PATH3") != nullptr;
+     if (trace) std::fprintf(stderr, "[gif] path3 %s\n", masked ? "masked" : "unmasked");
+     if (!hold_here()) return;

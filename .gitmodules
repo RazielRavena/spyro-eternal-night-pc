@@ -1,0 +1,3 @@
+[submodule "upstream/ps2-native-recomp"]
+	path = upstream/ps2-native-recomp
+	url = https://github.com/exoteric33/ps2-native-recomp

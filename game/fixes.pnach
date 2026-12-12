@@ -1,0 +1,5 @@
+gametitle=The Legend of Spyro - The Eternal Night (SLUS-21607)
+// Fixes from PCSX2's game database (GameIndex.yaml, SLUS-21607, CRC B80CE8EC).
+// Outside any section: always applied.
+// Fixes HUD and menu display. Patch by kozarovv and refraction.
+patch=1,EE,00173cb8,word,00000000

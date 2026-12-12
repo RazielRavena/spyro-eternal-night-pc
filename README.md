@@ -1,0 +1,56 @@
+# The Legend of Spyro: The Eternal Night — PC port
+
+**PT** · [EN](#english)
+
+Port nativo para Windows de *The Legend of Spyro: The Eternal Night* (PlayStation 2, **SLUS-21607**), feito por
+recompilação estática com o [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp).
+
+**Este projeto não contém nada do jogo.** Você precisa da imagem (.iso) do seu próprio disco. A tradução do
+programa do jogo para C++ e a compilação acontecem no seu computador, a partir dela.
+
+## Situação
+
+Em desenvolvimento. O jogo roda até o menu e o gameplay; a primeira passagem por áreas novas pode travar por
+alguns segundos enquanto o código novo é compilado.
+
+| Etapa | |
+|---|---|
+| 1. Base: ps2-native-recomp fixado + correções + build sem interface | ✅ |
+| 2. Launcher (jogar, importar a ISO, PT/EN) | ⏳ |
+| 3. Vídeo, patches extras, controles e saves | ⏳ |
+| 4. Instalador | ⏳ |
+
+## Correções em relação ao ps2-native-recomp
+
+- `patches/ps2-native-recomp/0001`: com o PATH3 mascarado, a GIF só informa a fila cheia (`GIF_STAT.FQC`) quando
+  o canal 2 mandou dados de fato, como no console. Sem isso o jogo trava na tela de carregamento.
+- `patches/ps2-native-recomp/0002` + `game/fixes.pnach`: aplica em toda build a correção do banco de dados do
+  PCSX2 para este jogo (HUD e menu invisíveis; patch de kozarovv e refraction).
+- `game/entries.txt`: pontos de entrada de código que o tradutor não acha sozinho. São os 208 construtores
+  globais do C++ (0x880C80–0x898CA0, tabela em 0x898CF0–0x899030) e alguns trechos achados explorando o jogo.
+  Sem eles, a exploração da build parava no quadro 0.
+
+## Montar a partir do código (Windows)
+
+```bash
+git clone --recurse-submodules <este repositório>
+python3 scripts/prepare_recomp.py          # monta work/recomp com as correções
+```
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build-game.ps1 -Iso "C:\caminho\Eternal Night.iso"
+work\play.cmd
+```
+A primeira build baixa cerca de 312 MB de ferramentas (só dos sites oficiais) e leva alguns minutos.
+
+---
+
+## English
+
+Native Windows port of *The Legend of Spyro: The Eternal Night* (PlayStation 2, **SLUS-21607**), made by static
+recompilation with [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp).
+
+**This project contains none of the game.** You need a disc image (.iso) of your own disc. The game program is
+translated to C++ and compiled on your computer, from that image.
+
+Status, fixes and build steps: see the Portuguese section above (the commands are the same). Credits and licenses:
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This project's own code is MIT licensed.

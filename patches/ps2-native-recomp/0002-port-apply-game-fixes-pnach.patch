@@ -1,0 +1,15 @@
+port.sh aplica games/<nome>/fixes.pnach em toda build (correções do GameIndex do PCSX2,
+que a coleção pública de patches não tem).
+
+--- a/scripts/port.sh
++++ b/scripts/port.sh
+@@ -175,6 +175,9 @@
+   "${py[@]}" -I "$here/gt4_core.py" "$game/disc/CORE.GT4" "$game/core.elf" > /dev/null
+   elf="$game/core.elf"
+ fi
++# games/<name>/fixes.pnach: the game's own fixes (for example PCSX2's GameIndex patches, which its public patch
++# collection does not hold), applied at every build together with the extras chosen in the app
++if [ -f "$game/fixes.pnach" ]; then pnach+=("$game/fixes.pnach"); echo "fixes: games/$name/fixes.pnach"; fi
+ rm -rf "$game/patched" "$game/patches.txt" "$game/toggles.txt"
+ patches=()
+ if [ ${#pnach[@]} -gt 0 ]; then

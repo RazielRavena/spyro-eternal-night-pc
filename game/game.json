@@ -1,0 +1,9 @@
+{
+  "name": "SpyroEternalNight",
+  "title": "The Legend of Spyro: The Eternal Night",
+  "serial": "SLUS-21607",
+  "elf": "SLUS_216.07",
+  "crc": "B80CE8EC",
+  "upstream": "https://github.com/exoteric33/ps2-native-recomp",
+  "upstream_commit": "b33a00b495a58476b037090f9ff30070fd18a61c"
+}

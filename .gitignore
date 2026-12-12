@@ -1,0 +1,14 @@
+# Cópia preparada do ps2-native-recomp, ferramentas baixadas, builds e saves
+/work/
+# Nada do jogo entra no repositório
+*.iso
+*.bin
+*.cue
+*.chd
+*.7z
+*.p2s
+*.gs
+*.gs.zst
+*.gs.xz
+__pycache__/
+*.pyc
