@@ -14,7 +14,7 @@
 #   ... -Faster                                     only fold in the vector programs recorded while playing
 param(
     [Parameter(Mandatory = $true)][string]$Iso,
-    [string]$Recomp = (Join-Path (Split-Path -Parent $PSScriptRoot) 'work\recomp'),
+    [string]$Recomp = '',
     [string]$Pnach = '',
     [string[]]$Section = @(),
     [switch]$Widescreen,
@@ -24,7 +24,12 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2
 
-$repo = Split-Path -Parent $PSScriptRoot
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty in parameter defaults: work out the folders here.
+$here = $PSScriptRoot
+if (-not $here) { $here = Split-Path -Parent $MyInvocation.MyCommand.Path }
+$repo = Split-Path -Parent $here
+if (-not $Recomp) { $Recomp = Join-Path $repo 'work\recomp' }
+$Recomp = [IO.Path]::GetFullPath($Recomp)
 $game = Get-Content -LiteralPath (Join-Path $repo 'game\game.json') -Raw | ConvertFrom-Json
 $name = $game.name
 $tools = Join-Path $Recomp 'tools\portable'
@@ -52,8 +57,12 @@ if ($Pnach -and -not (Test-Path -LiteralPath $Pnach)) { throw "patch file not fo
 
 Stage 'tools' 'Build tools'
 $portable = Join-Path $Recomp 'scripts\portable.ps1'
+# Windows PowerShell 5.1 turns redirected stderr lines of a program into errors, which "Stop" would make fatal
+$ErrorActionPreference = 'Continue'
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $portable -Check *> $null
-if ($LASTEXITCODE -ne 0) {
+$checked = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+if ($checked -ne 0) {
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $portable -ForApp
     if ($LASTEXITCODE -ne 0) { throw 'downloading the build tools failed' }
 } else {
@@ -63,7 +72,9 @@ if ($LASTEXITCODE -ne 0) {
 # From here on only the portable tools are on the PATH (env.ps1 clears the rest of the environment of this process).
 $saved = [Environment]::GetEnvironmentVariables('Process')
 try {
-    . (Join-Path $tools 'env.ps1') -Quiet -Keep 'PS2_JOBS', 'PS2_SCALE'
+    # In a script block of its own: env.ps1 uses variables such as $name and $root, which dot-sourcing it here would
+    # overwrite (the environment it changes belongs to the process, so it still applies to the commands below)
+    & { . (Join-Path $tools 'env.ps1') -Quiet -Keep 'PS2_JOBS', 'PS2_SCALE' }
     Push-Location -LiteralPath $Recomp
     try {
         Stage 'setup' 'Libraries and translator'
@@ -78,6 +89,12 @@ try {
         if ($Widescreen) { $arguments += '--widescreen' }
         if ($Faster) { $arguments += '--no-explore' }
         Run-Bash $arguments
+        # fixes.pnach always makes a patched copy of the program: without it the menu and the HUD stay invisible
+        $fixes = Join-Path $Recomp "games\$name\fixes.pnach"
+        $patchedElf = Join-Path $Recomp "games\$name\patched\$($game.elf)"
+        if ((Test-Path -LiteralPath $fixes) -and -not (Test-Path -LiteralPath $patchedElf)) {
+            throw "the build did not apply games\$name\fixes.pnach (no $patchedElf)"
+        }
     } finally {
         Pop-Location
     }
