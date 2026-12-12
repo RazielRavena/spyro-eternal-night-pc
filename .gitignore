@@ -12,3 +12,6 @@
 *.gs.xz
 __pycache__/
 *.pyc
+
+# O launcher compilado (scripts/build-launcher.ps1)
+/SpyroEternalNight.exe

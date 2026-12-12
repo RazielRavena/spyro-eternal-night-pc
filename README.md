@@ -16,7 +16,7 @@ alguns segundos enquanto o código novo é compilado.
 | Etapa | |
 |---|---|
 | 1. Base: ps2-native-recomp fixado + correções + build sem interface | ✅ |
-| 2. Launcher (jogar, importar a ISO, PT/EN) | ⏳ |
+| 2. Launcher (jogar, importar a ISO, PT/EN) | ✅ |
 | 3. Vídeo, patches extras, controles e saves | ⏳ |
 | 4. Instalador | ⏳ |
 
@@ -29,6 +29,22 @@ alguns segundos enquanto o código novo é compilado.
 - `game/entries.txt`: pontos de entrada de código que o tradutor não acha sozinho. São os 208 construtores
   globais do C++ (0x880C80–0x898CA0, tabela em 0x898CF0–0x899030) e alguns trechos achados explorando o jogo.
   Sem eles, a exploração da build parava no quadro 0.
+
+## Launcher
+
+`SpyroEternalNight.exe`, na raiz do projeto, em português ou inglês conforme o Windows (`language=pt` ou
+`language=en` em `work\launcher.ini` força um dos dois):
+
+- **Instalar o jogo**: pede a imagem do disco, confere que é o SLUS-21607 lendo o `SYSTEM.CNF` dela, checa o
+  espaço livre e roda `scripts\build-game.ps1` com barra de progresso e log (`work\logs`).
+- **Jogar**: abre o jogo com o programa corrigido e o memory card em `work\recomp\games\SpyroEternalNight`.
+- **Deixar mais rápido**: aparece quando o jogo gravou programas gráficos novos; os incorpora ao jogo.
+- **Reinstalar** a partir de outra imagem e **Abrir pasta**.
+
+Compilar o launcher (usa o compilador C# do .NET Framework que vem no Windows):
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build-launcher.ps1
+```
 
 ## Montar a partir do código (Windows)
 
