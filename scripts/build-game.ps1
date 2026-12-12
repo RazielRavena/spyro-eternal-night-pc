@@ -10,6 +10,7 @@
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\build-game.ps1 -Iso "D:\Jogos\Eternal Night.iso"
 #   ... -Pnach file.pnach -Section "60 FPS"     extras from a PCSX2 patch file (repeatable sections)
+#   ... -Pnach file.pnach -Sections "a|b"       the same, several sections in one text (-File cannot pass a list)
 #   ... -Widescreen                                 tell the game the screen is 16:9
 #   ... -Faster                                     only fold in the vector programs recorded while playing
 param(
@@ -17,6 +18,7 @@ param(
     [string]$Recomp = '',
     [string]$Pnach = '',
     [string[]]$Section = @(),
+    [string]$Sections = '',
     [switch]$Widescreen,
     [switch]$Faster
 )
@@ -84,7 +86,8 @@ try {
         $arguments = @((Posix (Join-Path $Recomp 'scripts\port.sh')), $name, (Posix $Iso), '--native-only')
         if ($Pnach) {
             $arguments += @('--pnach', (Posix $Pnach))
-            foreach ($s in $Section) { $arguments += @('--pnach-section', $s) }
+            $wanted = @($Section) + @($Sections -split '\|' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+            foreach ($s in $wanted) { $arguments += @('--pnach-section', $s) }
         }
         if ($Widescreen) { $arguments += '--widescreen' }
         if ($Faster) { $arguments += '--no-explore' }

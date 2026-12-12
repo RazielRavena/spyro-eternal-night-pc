@@ -17,7 +17,7 @@ alguns segundos enquanto o código novo é compilado.
 |---|---|
 | 1. Base: ps2-native-recomp fixado + correções + build sem interface | ✅ |
 | 2. Launcher (jogar, importar a ISO, PT/EN) | ✅ |
-| 3. Vídeo, patches extras, controles e saves | ⏳ |
+| 3. Vídeo, patches extras, controles e saves | ✅ |
 | 4. Instalador | ⏳ |
 
 ## Correções em relação ao ps2-native-recomp
@@ -40,6 +40,17 @@ alguns segundos enquanto o código novo é compilado.
 - **Jogar**: abre o jogo com o programa corrigido e o memory card em `work\recomp\games\SpyroEternalNight`.
 - **Deixar mais rápido**: aparece quando o jogo gravou programas gráficos novos; os incorpora ao jogo.
 - **Reinstalar** a partir de outra imagem e **Abrir pasta**.
+- **Opções**:
+  - *Vídeo*: tela cheia, widescreen, resolução interna (1× a 4×), aparência da imagem, nitidez de textos e menus,
+    ritmo dos quadros. Ficam no `keys.ini` do jogo (o mesmo que o menu rápido F1 usa) e em `work\launcher.ini`.
+  - *Extras*: baixa, só quando pedido, os patches do jogo da coleção pública do PCSX2
+    ([pcsx2_patches](https://github.com/PCSX2/pcsx2_patches)), como o de 60 FPS, e monta o jogo de novo com os marcados
+    (`build-game.ps1 -Pnach <arquivo> -Sections "a|b"`). Também ajusta a velocidade do processador do console
+    (`PS2_EE_SPEED`), que o patch de 60 FPS precisa.
+  - *Controles*: qual tecla ou botão do mouse faz cada botão do controle, e o mouse como analógico. Controles de
+    Xbox, PlayStation e outros funcionam sem configurar.
+  - *Saves*: backup do memory card (`work\saves`), restaurar, importar um card do PCSX2 (.ps2) e exportar.
+  - *Idioma* do launcher.
 
 Compilar o launcher (usa o compilador C# do .NET Framework que vem no Windows):
 ```powershell
@@ -68,5 +79,8 @@ recompilation with [ps2-native-recomp](https://github.com/exoteric33/ps2-native-
 **This project contains none of the game.** You need a disc image (.iso) of your own disc. The game program is
 translated to C++ and compiled on your computer, from that image.
 
-Status, fixes and build steps: see the Portuguese section above (the commands are the same). Credits and licenses:
+The launcher (`SpyroEternalNight.exe`) installs the game from your disc image, starts it, and has options for video,
+community patches from PCSX2's collection (such as 60 FPS, downloaded only on request), keys and mouse, and memory card
+backups and PCSX2 card import/export. Status, fixes and build steps: see the Portuguese section above (the commands
+are the same). Credits and licenses:
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This project's own code is MIT licensed.

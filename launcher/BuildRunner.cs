@@ -96,6 +96,10 @@ namespace SpyroLauncher
             string ps = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"WindowsPowerShell\v1.0\powershell.exe");
             string args = string.Format("-NoProfile -ExecutionPolicy Bypass -File \"{0}\" -Iso \"{1}\"", state.Script, iso);
             if (faster) args += " -Faster";
+            // the extras chosen in Options go into every build (a patch changes the game's code)
+            string[] sections = Pnach.Split(state.ChosenPatches);
+            if (sections.Length > 0 && File.Exists(Pnach.LocalPath(state)))
+                args += string.Format(" -Pnach \"{0}\" -Sections \"{1}\"", Pnach.LocalPath(state), string.Join("|", sections));
             Write("launcher: " + ps + " " + args);
 
             var psi = new ProcessStartInfo(ps, args)

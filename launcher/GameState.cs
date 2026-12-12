@@ -14,6 +14,7 @@ namespace SpyroLauncher
         public string Title = "The Legend of Spyro: The Eternal Night";
         public string Serial = "SLUS-21607";
         public string Elf = "SLUS_216.07";
+        public string Crc = "B80CE8EC";
 
         // game.json is flat and written by us: a regex per field is enough (no JSON library in .NET Framework's core)
         public static GameInfo Load(string path)
@@ -25,6 +26,7 @@ namespace SpyroLauncher
             info.Title = Field(text, "title", info.Title);
             info.Serial = Field(text, "serial", info.Serial);
             info.Elf = Field(text, "elf", info.Elf);
+            info.Crc = Field(text, "crc", info.Crc);
             return info;
         }
 
@@ -122,14 +124,32 @@ namespace SpyroLauncher
             return count;
         }
 
-        // The same start line build-game.ps1 writes to work\play.cmd (paths relative to work\recomp)
+        public string KeysPath { get { return Path.Combine(GameDir, "keys.ini"); } }
+
+        // The extras chosen in Options and the ones the game was last built with ("a|b"); a difference means building again
+        public string ChosenPatches { get { return Settings.Get("patches", ""); } }
+        public bool PatchesPending { get { return Installed && ChosenPatches != Settings.Get("built_patches", ""); } }
+
+        // The same start line build-game.ps1 writes to work\play.cmd (paths relative to work\recomp), plus the launcher's options
         public string PlayArguments()
         {
             string g = "games\\" + Info.Name;
             var args = new StringBuilder();
-            args.AppendFormat("\"{0}\\patched\\{1}\" --disc \"{0}\\disc.iso\" --window --game-dir \"{0}\" --memcard \"{0}\\{2}.ps2\"", g, Info.Elf, Info.Name);
+            args.AppendFormat("\"{0}\\patched\\{1}\" --disc \"{0}\\disc.iso\" ", g, Info.Elf);
+            args.Append(Settings.Get("fullscreen", "0") == "1" ? "--fullscreen" : "--window");
+            args.AppendFormat(" --game-dir \"{0}\" --memcard \"{0}\\{1}.ps2\"", g, Info.Name);
+            if (Settings.Get("widescreen", "0") == "1") args.Append(" --widescreen");
             if (File.Exists(Path.Combine(GameDir, "patches.txt"))) args.AppendFormat(" --patches \"{0}\\patches.txt\"", g);
             return args.ToString();
+        }
+
+        // PS2_* switches for the run: the console processor's extra time (for the 60 FPS patch)
+        public Dictionary<string, string> PlayEnvironment()
+        {
+            var env = new Dictionary<string, string>();
+            string speed = Settings.Get("ee_speed", "100");
+            if (speed != "100") env["PS2_EE_SPEED"] = speed;
+            return env;
         }
     }
 }

@@ -12,6 +12,12 @@ disco do próprio jogador, no computador dele.
 | VLC tables adapted from [Play!](https://github.com/jpd002/Play-) by Jean-Philip Desjardins (inside ps2-native-recomp) | BSD-2-Clause | `upstream/ps2-native-recomp/runtime/src/ipu/NOTICE` |
 | HUD and menu fix for SLUS-21607, from [PCSX2](https://github.com/PCSX2/pcsx2)'s game database, by kozarovv and refraction | credited | `game/fixes.pnach` |
 
+## Downloaded only when the player asks / Baixado só quando o jogador pede
+
+| What | Source | Credits |
+|---|---|---|
+| Community patches for SLUS-21607 (e.g. 60 FPS) | [PCSX2/pcsx2_patches](https://github.com/PCSX2/pcsx2_patches), `patches/SLUS-21607_B80CE8EC.pnach` | the authors named in each section of that file (60 FPS: asasega, CRASHARKI, manakoDE); the launcher shows them |
+
 ## Downloaded on the player's computer while building / Baixado no computador do jogador durante a build
 
 From their official release pages, checked against pinned SHA-256 sums by ps2-native-recomp's `scripts/portable.ps1`

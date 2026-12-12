@@ -11,23 +11,24 @@ namespace SpyroLauncher
 {
     class MainForm : Form
     {
-        static readonly Color Back = Color.FromArgb(23, 18, 31);
-        static readonly Color Panel2 = Color.FromArgb(36, 28, 48);
-        static readonly Color Accent = Color.FromArgb(123, 79, 201);
-        static readonly Color AccentHover = Color.FromArgb(146, 104, 222);
-        static readonly Color Gold = Color.FromArgb(236, 190, 98);
-        static readonly Color TextMain = Color.FromArgb(236, 230, 245);
-        static readonly Color TextDim = Color.FromArgb(160, 150, 178);
+        internal static readonly Color Back = Color.FromArgb(23, 18, 31);
+        internal static readonly Color Panel2 = Color.FromArgb(36, 28, 48);
+        internal static readonly Color Accent = Color.FromArgb(123, 79, 201);
+        internal static readonly Color AccentHover = Color.FromArgb(146, 104, 222);
+        internal static readonly Color Gold = Color.FromArgb(236, 190, 98);
+        internal static readonly Color TextMain = Color.FromArgb(236, 230, 245);
+        internal static readonly Color TextDim = Color.FromArgb(160, 150, 178);
         const long NeededBytes = 8L * 1024 * 1024 * 1024;
 
         readonly GameState state;
         readonly Label status, hint, progressStatus, progressDetail;
-        readonly Button primary, faster, reinstall, openFolder, cancel;
+        readonly Button primary, faster, reinstall, openFolder, options, cancel;
         readonly LinkLabel detailsLink;
         readonly ProgressBar bar;
         readonly TextBox logBox;
         readonly Panel progressPanel;
         BuildRunner runner;
+        string builtPatches = "";   // the extras the running build was given
         bool showLog;   // kept here: Control.Visible reads false while a parent is hidden
         ProgressParser parser;
         Process game;
@@ -63,6 +64,8 @@ namespace SpyroLauncher
             reinstall.Click += delegate { PickAndInstall(); };
             openFolder = Add(MakeButton(T.Get("openFolder"), false, new Rectangle(36, 344, 160, 36)));
             openFolder.Click += delegate { Process.Start("explorer.exe", "\"" + state.Root + "\""); };
+            options = Add(MakeButton(T.Get("options"), false, new Rectangle(208, 344, 160, 36)));
+            options.Click += delegate { ShowOptions(); };
 
             progressPanel = Add(new Panel { Location = new Point(36, 160), Size = new Size(708, 270), Visible = false, BackColor = Back });
             progressStatus = new Label { Font = new Font("Segoe UI Semibold", 13f), AutoSize = true, Location = new Point(0, 8) };
@@ -93,7 +96,7 @@ namespace SpyroLauncher
             return control;
         }
 
-        static Button MakeButton(string text, bool main, Rectangle bounds)
+        internal static Button MakeButton(string text, bool main, Rectangle bounds)
         {
             var b = new Button { Text = text, Bounds = bounds, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, UseVisualStyleBackColor = false };
             b.FlatAppearance.BorderColor = main ? Accent : Color.FromArgb(90, 78, 112);
@@ -109,7 +112,7 @@ namespace SpyroLauncher
             bool building = runner != null;
             bool playing = game != null;
             progressPanel.Visible = building;
-            foreach (Control c in new Control[] { status, hint, primary, faster, reinstall, openFolder }) c.Visible = !building;
+            foreach (Control c in new Control[] { status, hint, primary, faster, reinstall, openFolder, options }) c.Visible = !building;
             if (building) return;
 
             if (!state.Prepared)
@@ -123,7 +126,7 @@ namespace SpyroLauncher
             {
                 int recorded = state.RecordedPrograms();
                 status.Text = playing ? T.Get("running") : T.Get("installed");
-                hint.Text = recorded > 0 ? T.Format("fasterHint", recorded) : T.Get("installedHint");
+                hint.Text = state.PatchesPending ? T.Get("patchesPending") : recorded > 0 ? T.Format("fasterHint", recorded) : T.Get("installedHint");
                 primary.Text = T.Get("play");
                 faster.Visible = recorded > 0 && state.ImageForRebuild() != null;
                 reinstall.Visible = true;
@@ -184,6 +187,7 @@ namespace SpyroLauncher
         {
             if (iso == null || runner != null) return;
             parser = new ProgressParser { Faster = makeFaster };
+            builtPatches = File.Exists(Pnach.LocalPath(state)) ? state.ChosenPatches : "";
             runner = new BuildRunner();
             runner.Line += text => { lock (pending) pending.Enqueue(text); };
             runner.Finished += (code, log) => BeginInvoke((Action)(() => OnFinished(code, log, makeFaster)));
@@ -233,6 +237,8 @@ namespace SpyroLauncher
             else if (code == 0)
             {
                 bar.Value = 100;
+                state.Settings.Set("built_patches", builtPatches);
+                RefreshState();
                 status.Text = T.Get(makeFaster ? "doneFaster" : "done");
             }
             else if (MessageBox.Show(this, T.Format("failed", log), Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Error) == DialogResult.OK)
@@ -261,6 +267,7 @@ namespace SpyroLauncher
             try
             {
                 var psi = new ProcessStartInfo(state.Exe, state.PlayArguments()) { WorkingDirectory = state.Recomp, UseShellExecute = false };
+                foreach (var pair in state.PlayEnvironment()) psi.EnvironmentVariables[pair.Key] = pair.Value;
                 game = Process.Start(psi);
                 game.EnableRaisingEvents = true;
                 game.Exited += delegate { BeginInvoke((Action)(() => { game = null; WindowState = FormWindowState.Normal; RefreshState(); })); };
@@ -272,6 +279,19 @@ namespace SpyroLauncher
                 game = null;
                 MessageBox.Show(this, T.Format("startFailed", e.Message), Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        void ShowOptions()
+        {
+            using (var form = new OptionsForm(state, game != null))
+            {
+                if (form.ShowDialog(this) != DialogResult.OK) return;
+            }
+            RefreshState();
+            // extras change the game's code: offer to build it again with them
+            if (state.PatchesPending && game == null && state.ImageForRebuild() != null &&
+                MessageBox.Show(this, T.Get("rebuildForPatches"), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                StartBuild(state.ImageForRebuild(), false);
         }
 
         void OnClosing(object sender, FormClosingEventArgs e)

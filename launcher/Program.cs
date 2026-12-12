@@ -4,7 +4,7 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("The Legend of Spyro: The Eternal Night - PC port launcher")]
 [assembly: System.Reflection.AssemblyProduct("spyro-eternal-night-pc")]
-[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.3.0.0")]
 
 namespace SpyroLauncher
 {
