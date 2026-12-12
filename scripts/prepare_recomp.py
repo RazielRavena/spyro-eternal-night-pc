@@ -12,7 +12,9 @@
 
 Roda no WSL/Linux ou no Windows (precisa de git no PATH). Rode a partir da raiz do repositório:
     python3 scripts/prepare_recomp.py
+    python3 scripts/prepare_recomp.py --work dist/recomp     # outra pasta (o instalador usa assim)
 """
+import argparse
 import hashlib
 import json
 import os
@@ -75,7 +77,20 @@ def apply_patches():
     return applied
 
 
-def main():
+def shown(path):
+    try:
+        return path.relative_to(ROOT)
+    except ValueError:
+        return path
+
+
+def main(argv=None):
+    global WORK
+    parser = argparse.ArgumentParser(description="Prepara a cópia do ps2-native-recomp com as correções deste port.")
+    parser.add_argument("--work", help="pasta a preparar (padrão: work/recomp)")
+    args = parser.parse_args(argv)
+    if args.work:
+        WORK = pathlib.Path(args.work).resolve()
     if not (UPSTREAM / "scripts" / "port.sh").is_file():
         fail("upstream/ps2-native-recomp está vazio: rode  git submodule update --init  antes")
     commit = upstream_commit()
@@ -85,14 +100,14 @@ def main():
     if shutil.which("git") is None:
         fail("git não encontrado no PATH")
     WORK.mkdir(parents=True, exist_ok=True)
-    print(f"copiando o ps2-native-recomp ({GAME['upstream_commit'][:12]}) para {WORK.relative_to(ROOT)}")
+    print(f"copiando o ps2-native-recomp ({GAME['upstream_commit'][:12]}) para {shown(WORK)}")
     print(f"  {copy_upstream()} arquivos")
     print("aplicando as correções")
     applied = apply_patches()
     game_dir = WORK / "games" / GAME["name"]
     game_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT / "game" / "fixes.pnach", game_dir / "fixes.pnach")
-    print(f"  copiado: game/fixes.pnach -> {(game_dir / 'fixes.pnach').relative_to(ROOT)}")
+    print(f"  copiado: game/fixes.pnach -> {shown(game_dir / 'fixes.pnach')}")
     entries = game_dir / "entries.txt"
     have = entries.read_text().split() if entries.exists() else []
     known = {int(t, 16) for t in have}

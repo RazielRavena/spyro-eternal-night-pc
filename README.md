@@ -18,7 +18,7 @@ alguns segundos enquanto o código novo é compilado.
 | 1. Base: ps2-native-recomp fixado + correções + build sem interface | ✅ |
 | 2. Launcher (jogar, importar a ISO, PT/EN) | ✅ |
 | 3. Vídeo, patches extras, controles e saves | ✅ |
-| 4. Instalador | ⏳ |
+| 4. Instalador | ✅ |
 
 ## Correções em relação ao ps2-native-recomp
 
@@ -71,6 +71,26 @@ A primeira build baixa cerca de 312 MB de ferramentas (só dos sites oficiais) e
 
 ---
 
+## Instalador
+
+O instalador (`dist\SpyroEternalNight-PC-<versão>-Setup.exe`) não leva nada do jogo. Ele leva o launcher, o
+`build-game.ps1`, as correções (`game/`) e uma cópia preparada do código do ps2-native-recomp (cerca de 6 MB). O jogo
+é montado depois, no computador de quem instalou, a partir da imagem do disco dessa pessoa.
+
+- Instala só para o usuário atual (`%LOCALAPPDATA%\Programs\Spyro Eternal Night PC`), sem pedir administrador,
+  e avisa se a pasta escolhida tem acentos ou outros alfabetos.
+- Atualizar por cima mantém o jogo já montado, as ferramentas baixadas, os saves e as configurações.
+- Ao desinstalar, pergunta se apaga também a pasta `work` (o jogo montado e as ferramentas, vários GB). Se sim, antes
+  copia o memory card, os backups e as teclas para `Documentos\The Eternal Night PC saves`.
+
+Gerar o instalador (precisa do [Inno Setup 6.3 ou mais novo](https://jrsoftware.org/isdl.php)):
+```bash
+python3 scripts/stage_installer.py      # no WSL: monta dist/recomp e confere que não tem nada do jogo
+```
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1   # compila o launcher e o instalador
+```
+
 ## English
 
 Native Windows port of *The Legend of Spyro: The Eternal Night* (PlayStation 2, **SLUS-21607**), made by static
@@ -81,6 +101,7 @@ translated to C++ and compiled on your computer, from that image.
 
 The launcher (`SpyroEternalNight.exe`) installs the game from your disc image, starts it, and has options for video,
 community patches from PCSX2's collection (such as 60 FPS, downloaded only on request), keys and mouse, and memory card
-backups and PCSX2 card import/export. Status, fixes and build steps: see the Portuguese section above (the commands
+backups and PCSX2 card import/export. The installer (see *Instalador*) also contains none of the game: it carries
+the launcher and the build scripts, and the game is built afterwards from the player's own disc. Status, fixes and build steps: see the Portuguese section above (the commands
 are the same). Credits and licenses:
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This project's own code is MIT licensed.

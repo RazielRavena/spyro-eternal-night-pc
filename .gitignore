@@ -15,3 +15,6 @@ __pycache__/
 
 # O launcher compilado (scripts/build-launcher.ps1)
 /SpyroEternalNight.exe
+
+# Instalador (scripts/stage_installer.py, scripts/build-installer.ps1)
+/dist/

@@ -57,6 +57,29 @@ if (-not (Test-Path -LiteralPath $Iso)) { throw "disc image not found: $Iso" }
 if ($Iso.Contains("'")) { throw "the disc image path must not contain an apostrophe: $Iso" }
 if ($Pnach -and -not (Test-Path -LiteralPath $Pnach)) { throw "patch file not found: $Pnach" }
 
+# The project's entry points join the ones port.sh found before (an update of the port can bring new ones; the
+# installer leaves this file alone when it is there, so nothing found on this computer is lost)
+$entriesFrom = Join-Path $repo 'game\entries.txt'
+$entriesTo = Join-Path $Recomp "games\$name\entries.txt"
+if (Test-Path -LiteralPath $entriesFrom) {
+    $have = @()
+    if (Test-Path -LiteralPath $entriesTo) { $have = @(Get-Content -LiteralPath $entriesTo | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+    $known = @{}
+    foreach ($t in $have) { $known[[Convert]::ToUInt32($t, 16)] = $true }
+    $new = @(Get-Content -LiteralPath $entriesFrom | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $known.ContainsKey([Convert]::ToUInt32($_, 16)) })
+    if ($new.Count -gt 0) {
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $entriesTo) | Out-Null
+        $text = ''
+        if ($have.Count -gt 0) {
+            $old = [IO.File]::ReadAllText($entriesTo)
+            if ($old.Length -gt 0 -and -not $old.EndsWith("`n")) { $text = "`n" }
+        }
+        $text += ($new -join "`n") + "`n"
+        [IO.File]::AppendAllText($entriesTo, $text, (New-Object Text.UTF8Encoding $false))
+        Write-Host "entries.txt: $($new.Count) new entry points"
+    }
+}
+
 Stage 'tools' 'Build tools'
 $portable = Join-Path $Recomp 'scripts\portable.ps1'
 # Windows PowerShell 5.1 turns redirected stderr lines of a program into errors, which "Stop" would make fatal
